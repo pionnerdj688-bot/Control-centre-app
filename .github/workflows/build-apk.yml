@@ -1,0 +1,51 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Voir les fichiers du depot
+        run: ls -la
+
+      - name: Preparer le projet
+        run: |
+          mkdir -p www
+          if [ ! -f www/index.html ]; then cp control-center.html www/index.html; fi
+          test -f www/index.html
+          rm -f package.json capacitor.config.json capacitor.config.ts
+          echo '{"name":"control-center","version":"1.0.0","private":true}' > package.json
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Control Center" com.controlcenter.app --web-dir www
+
+      - name: Creer le projet Android
+        run: npx cap add android
+
+      - name: Synchroniser
+        run: npx cap sync android
+
+      - name: Construire l APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Publier l APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: control
