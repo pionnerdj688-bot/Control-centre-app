@@ -20,9 +20,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Voir les fichiers du depot
-        run: ls -la
-
       - name: Preparer le projet
         run: |
           mkdir -p www
@@ -43,9 +40,11 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon
 
       - name: Publier l APK
         uses: actions/upload-artifact@v4
         with:
-          name: control
+          name: control-center-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
